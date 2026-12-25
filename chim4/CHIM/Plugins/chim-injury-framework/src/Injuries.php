@@ -527,7 +527,11 @@ final class Injuries
         }
         $out[] = '';
         $out[] = '== Settings ==';
-        foreach (array_merge(array_keys(self::GAME_KEYS), ['inject_self', 'inject_nearby', 'react_combat', 'react_after_fight', 'react_heal', 'react_min_gap']) as $key) {
+        $reactKeys = [];
+        foreach (self::REACT_KINDS as $kind) {
+            array_push($reactKeys, "react_{$kind}", "react_{$kind}_chance", "react_{$kind}_cooldown", "react_{$kind}_words");
+        }
+        foreach (array_merge(array_keys(self::GAME_KEYS), ['include_wound', 'inject_self', 'inject_nearby', 'react_min_gap'], $reactKeys) as $key) {
             $value = $context->setting($key);
             $out[] = sprintf('%-24s %s', $key . ':', is_bool($value) ? ($value ? '1' : '0') : (string)$value);
         }

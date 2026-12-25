@@ -70,7 +70,8 @@ final class ChimInjuryFrameworkPlugin implements PluginInterface
         if ($part === 'self' && ($parts['self'] !== '' || $parts['nearby'] !== '')) {
             Injuries::increment($context, 'injected');
         }
-        return $parts[$part] !== '' ? [$parts[$part]] : [];
+        // A prompt section line holds at most 2,000 bytes; a longer one would throw.
+        return $parts[$part] !== '' ? [mb_strcut($parts[$part], 0, 2000, 'UTF-8')] : [];
     }
 
     /**

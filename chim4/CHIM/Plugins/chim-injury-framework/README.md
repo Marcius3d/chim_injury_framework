@@ -35,7 +35,7 @@ transport (listen for sender `"CHIM"`, keep the `ChimApiV1` table) that does thi
 | Wound event | `sendContextEvent("plugin.chim-injury-framework.wound", {actor}, {"wounded"}, {"text": "<sentence>", "event": "new", "severity": 2})`. `event` is `new`, `worse`, `treated` or `rested`. |
 | Spoken reaction | `requestTurn(npc, "plugin.chim-injury-framework.wound", {"kind": "combat", "details": "<details>", "combat": true}, inCombat, callback)`. `kind` is `combat`, `after_fight` or `heal`. The server decides chance and cooldown; no `decide` call is needed. On result 0 with the server's reason (`min_gap`, `cooldown`, `chance`, `disabled`, ...) do not try the next follower. |
 | Status report | `callRoute("chim-injury-framework", "POST", "status", "", <status.php JSON>, callback)` every 15 s, at most 64 KiB (send fewer `log_lines`). `cmd_done` is no longer needed. |
-| Page commands | `addPushListener("chim-injury-framework", ...)`: `MOD_EVENT` `CHIM_Plugin_chim_injury_framework_command`, json `{"id", "action", "actor", "key"}`, the fields of a `cmd=` line. |
+| Page commands | `addPushListener("chim-injury-framework", ...)`: `MOD_EVENT` with name `command` (the Papyrus mod event `CHIM_Plugin_chim_injury_framework_command`). Its json is `{"str_arg": "<command>", "num_arg": <id>}`, and `<command>` is the JSON text `{"id", "action", "actor", "key"}`, the fields of a `cmd=` line. |
 
 That change is not part of this folder, so the CHIM (Legacy) build stays as it is.
 
@@ -50,4 +50,5 @@ That change is not part of this folder, so the CHIM (Legacy) build stays as it i
 
 ## Version
 
-`plugin.json` `version` follows the release number. Bump it with the files listed in `AGENTS.md`.
+`plugin.json` `version` follows the release number. Bump it together with the files listed in `AGENTS.md`;
+it is not in that list or in `scripts/build_packages.py --check-only` yet.
