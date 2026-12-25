@@ -87,23 +87,25 @@ final class ChimInjuryFrameworkPlugin implements PluginInterface
         $details = trim((string)($turn->details['details'] ?? ''));
         $combat = $turn->inCombat || !empty($turn->details['combat']);
         Injuries::increment($context, 'react_requests');
-        [$allowed, $reason] = Injuries::decideReaction($context, $kind);
-        if (!$allowed) {
+        $words = Injuries::wordLimit($context, $kind, $combat);
+        // The answer is built inside the claim: when speak() refuses it, no cooldown is used and nothing is counted.
+        [$reason, $answer] = Injuries::claimReaction($context, $kind, fn (): TurnRequestedPayload => $turn->speak(
+            mb_substr(Injuries::buildReaction($context, $kind, $turn->speakerName, $details), 0, 4000),
+            ['max_words' => $words > 0 ? min(60, $words) : 60],
+        ));
+        if ($answer === null) {
             Injuries::log($context, 'info', "Reaction ({$kind}) for {$turn->speakerName} skipped: " . Injuries::reasonText($reason));
             return $turn->skip($reason);
         }
-        Injuries::noteReaction($context, $kind, time());
         Injuries::log($context, 'info', "Reaction ({$kind}) sent to CHIM for {$turn->speakerName}: {$details}");
-        $words = Injuries::wordLimit($context, $kind, $combat);
-        return $turn->speak(mb_substr(Injuries::buildReaction($context, $kind, $turn->speakerName, $details), 0, 4000), [
-            'max_words' => $words > 0 ? min(60, $words) : 60,
-        ]);
+        return $answer;
     }
 
-    /** Counts and logs the wound events CHIM stored (deferred, so the game never waits on it). */
+    /** Counts and logs the wound events CHIM stored, once per event id (deferred, so the game never waits on it). */
     private function noteEvent(PluginContext $context, GameEventRecordedEvent $event): void
     {
-        if ($event->eventType !== self::WOUND_EVENT) {
+        // Deferred events run at least once: a retry of an event already counted does nothing.
+        if ($event->eventType !== self::WOUND_EVENT || !Injuries::firstSeen($context, $event->eventId)) {
             return;
         }
         Injuries::increment($context, 'events');

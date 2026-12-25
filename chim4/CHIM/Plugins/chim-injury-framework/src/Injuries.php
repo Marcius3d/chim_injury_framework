@@ -85,18 +85,53 @@ final class Injuries
         }
     }
 
+    // ------------------------------------------------------------------------------------------------------------
+    // Counters (own table "counter": "stat:<name>" counts, "react_at:<kind>" reaction times)
+    // ------------------------------------------------------------------------------------------------------------
+
     /** @return array<string, int> */
     public static function stats(PluginContext $context): array
     {
-        $stats = $context->globalStore()->get('stats', []);
-        return array_map('intval', is_array($stats) ? $stats : []);
+        try {
+            $db = $context->database();
+            $rows = $db->fetchAll('SELECT name, value FROM ' . $db->table('counter') . " WHERE name LIKE 'stat:%' ORDER BY name");
+        } catch (Throwable $e) {
+            return [];
+        }
+        $stats = [];
+        foreach ($rows as $row) {
+            $stats[substr((string)$row['name'], 5)] = (int)$row['value'];
+        }
+        return $stats;
     }
 
+    /** Adds one to a counter in a single statement, so requests at the same moment never lose a count. */
     public static function increment(PluginContext $context, string $key): void
     {
-        $stats = self::stats($context);
-        $stats[$key] = ($stats[$key] ?? 0) + 1;
-        $context->globalStore()->set('stats', $stats);
+        try {
+            $db = $context->database();
+            $db->execute(
+                'INSERT INTO ' . $db->table('counter') . ' AS c (name, value) VALUES (?, 1)'
+                . ' ON CONFLICT (name) DO UPDATE SET value = c.value + 1',
+                ['stat:' . $key]
+            );
+        } catch (Throwable $e) {
+            // A counter must never break a game request.
+        }
+    }
+
+    /**
+     * True the first time a stored event id is seen. game.event.recorded runs at least once, so a retried wound
+     * event is counted and logged once. Ids seen more than 7 days ago are forgotten (retries stop long before).
+     */
+    public static function firstSeen(PluginContext $context, int $eventId): bool
+    {
+        $db = $context->database();
+        $new = $db->execute('INSERT INTO ' . $db->table('seen_event') . ' (event_id) VALUES (?) ON CONFLICT (event_id) DO NOTHING', [$eventId]) > 0;
+        if ($new && random_int(1, 50) === 1) {
+            $db->execute('DELETE FROM ' . $db->table('seen_event') . " WHERE seen_at < CURRENT_TIMESTAMP - INTERVAL '7 days'");
+        }
+        return $new;
     }
 
     // ------------------------------------------------------------------------------------------------------------
@@ -433,47 +468,52 @@ final class Injuries
     }
 
     /**
-     * Chance and cooldown policy. Returns [allowed, reason].
+     * Chance, gap and cooldown policy of one reaction, decided under a row lock so two turns asked for at the same
+     * moment cannot both pass. $speak builds the answer; the reaction time is written only after it returned, so a
+     * reaction that could not be built uses no cooldown. Returns [reason, answer], answer null unless reason is "ok".
      *
-     * @return array{0: bool, 1: string}
+     * @template T
+     * @param callable(): T $speak
+     * @return array{0: string, 1: T|null}
      */
-    public static function decideReaction(PluginContext $context, string $kind, ?int $now = null): array
+    public static function claimReaction(PluginContext $context, string $kind, callable $speak, ?int $now = null): array
     {
         $now = $now ?? time();
         if ($context->setting('enabled') !== true || $context->setting('reactions') !== true) {
-            return [false, 'disabled'];
+            return ['disabled', null];
         }
         if (!in_array($kind, self::REACT_KINDS, true)) {
-            return [false, 'unknown_kind'];
+            return ['unknown_kind', null];
         }
         if ($context->setting("react_{$kind}") !== true) {
-            return [false, 'kind_disabled'];
+            return ['kind_disabled', null];
         }
-        $last = $context->globalStore()->get('reactions', []);
-        $last = is_array($last) ? $last : [];
         $gap = max(0, (int)$context->setting('react_min_gap'));
-        if ($gap > 0 && $now - (int)($last['any'] ?? 0) < $gap) {
-            return [false, 'min_gap'];
-        }
         $cooldown = max(0, (int)$context->setting("react_{$kind}_cooldown"));
-        if ($cooldown > 0 && $now - (int)($last[$kind] ?? 0) < $cooldown) {
-            return [false, 'cooldown'];
-        }
         $chance = max(0, min(100, (int)$context->setting("react_{$kind}_chance")));
-        if ($chance < 100 && random_int(1, 100) > $chance) {
-            return [false, 'chance'];
-        }
-        return [true, 'ok'];
-    }
-
-    public static function noteReaction(PluginContext $context, string $kind, int $now): void
-    {
-        $last = $context->globalStore()->get('reactions', []);
-        $last = is_array($last) ? $last : [];
-        $last['any'] = $now;
-        $last[$kind] = $now;
-        $context->globalStore()->set('reactions', $last);
-        self::increment($context, 'react_allowed');
+        $db = $context->database();
+        $table = $db->table('counter');
+        $names = ['react_at:any', "react_at:{$kind}"];
+        return $db->transactional(static function () use ($context, $db, $table, $names, $kind, $now, $gap, $cooldown, $chance, $speak): array {
+            $db->execute("INSERT INTO {$table} (name, value) VALUES (?, 0), (?, 0) ON CONFLICT (name) DO NOTHING", $names);
+            $last = [];
+            foreach ($db->fetchAll("SELECT name, value FROM {$table} WHERE name IN (?, ?) FOR UPDATE", $names) as $row) {
+                $last[substr((string)$row['name'], 9)] = (int)$row['value'];
+            }
+            if ($gap > 0 && $now - ($last['any'] ?? 0) < $gap) {
+                return ['min_gap', null];
+            }
+            if ($cooldown > 0 && $now - ($last[$kind] ?? 0) < $cooldown) {
+                return ['cooldown', null];
+            }
+            if ($chance < 100 && random_int(1, 100) > $chance) {
+                return ['chance', null];
+            }
+            $answer = $speak();
+            $db->execute("UPDATE {$table} SET value = ? WHERE name IN (?, ?)", [$now, ...$names]);
+            self::increment($context, 'react_allowed');
+            return ['ok', $answer];
+        });
     }
 
     /** Word limit of a reaction (0 = none). During combat the combat limit also applies to the other kinds. */

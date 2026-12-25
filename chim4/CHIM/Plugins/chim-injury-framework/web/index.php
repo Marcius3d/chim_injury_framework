@@ -112,7 +112,7 @@ $button = static fn (string $action, string $label, string $actor = '', string $
     <h2>Status</h2>
     <table class="chim-injury__kv">
       <tr><td>Game plugin (CHIMInjury.dll)</td><td>
-        <?php if ($statusTs === 0): ?><span class="bad">no report yet</span> <span class="muted">start the game and load a save; the game plugin needs its CHIM update to report here</span>
+        <?php if ($statusTs === 0): ?><span class="bad">no report yet</span> <span class="muted">start the game and load a save; this needs the CHIM build of CHIMInjury.dll (the CHIM (Legacy) one never reports here)</span>
         <?php elseif ($gameOnline): ?><span class="good">connected</span> <span class="muted">v<?= $h($status['version'] ?? '?') ?>, Skyrim <?= $h($status['game_version'] ?? '?') ?>, last report <?= (int)$statusAge ?> s ago</span>
         <?php else: ?><span class="muted">offline, last report <?= $h(gmdate('Y-m-d H:i', $statusTs)) ?> UTC</span><?php endif; ?>
       </td></tr>
