@@ -1,0 +1,26 @@
+/* CHIM Injury Framework page styles. The page sits inside chim's page shell, so it styles only its own block. */
+.chim-injury section { margin-bottom: 18px; }
+.chim-injury h3 { margin: 16px 0 6px; }
+.chim-injury h3 .muted { font-weight: normal; }
+.chim-injury table { width: 100%; border-collapse: collapse; }
+.chim-injury th, .chim-injury td { padding: 6px 4px; text-align: left; vertical-align: top; border-bottom: 1px solid rgba(128, 128, 128, 0.35); }
+.chim-injury__kv td:first-child { width: 42%; opacity: 0.75; }
+.chim-injury__scroll { overflow-x: auto; }
+.chim-injury__row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
+.chim-injury__inline-form { display: inline; }
+.chim-injury__msg { padding: 10px 12px; border-radius: 6px; margin-bottom: 16px; border: 1px solid currentColor; }
+.chim-injury__msg--ok { color: #8fc27a; }
+.chim-injury__msg--err { color: #e0705f; }
+.chim-injury .muted { opacity: 0.7; }
+.chim-injury .good { color: #8fc27a; }
+.chim-injury .bad { color: #e0705f; }
+.chim-injury .warn { color: #d8a446; }
+.chim-injury .sev1 { color: #d9c27a; }
+.chim-injury .sev2 { color: #e39a52; }
+.chim-injury .sev3 { color: #ef5f55; font-weight: 600; }
+.chim-injury__log { max-height: 420px; overflow: auto; padding: 8px; border: 1px solid rgba(128, 128, 128, 0.35); border-radius: 6px;
+    font: 12px/1.45 ui-monospace, Consolas, monospace; white-space: pre-wrap; word-break: break-word; }
+.chim-injury__log .warn { color: #e3b65c; }
+.chim-injury__log .error { color: #e0705f; }
+.chim-injury__log .debug { opacity: 0.6; }
+.chim-injury__tag { display: inline-block; min-width: 52px; opacity: 0.7; }

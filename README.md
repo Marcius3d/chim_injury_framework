@@ -86,6 +86,19 @@ The server part can also be installed or updated from CHIM's **Plugin Manager** 
 
 **Uninstalling:** on the plugin page press **Remove all wounds and overlays** with your followers nearby, wait 15 seconds, save, then remove the mod. This removes the RaceMenu overlays the mod placed, so no empty overlay stays in your save.
 
+## CHIM
+
+The steps above are for **CHIM (Legacy)** (HerikaServer). They do not change.
+
+**CHIM** (CHIM 4.0.0 Beta and newer, [plugin docs](https://github.com/Dwemer-Dynamics/CHIM/tree/dev/client/docs/plugins)) uses the optional server half in [`chim4/`](chim4/CHIM/Plugins/chim-injury-framework/README.md):
+
+1. Install the mod zip as above (DLL, INI, textures).
+2. Add the contents of `chim4/` to the same mod (`CHIM/Plugins/chim-injury-framework/`), in MO2 or Vortex.
+3. Start the game. CHIM uploads and enables the plugin when it connects.
+4. Settings: CHIM menu → **Plugins**, or **Server Plugins** in the CHIM web UI. **Open** shows the Injuries page.
+
+> The current `CHIMInjury.dll` only talks to CHIM (Legacy). Under CHIM it should still track, draw and heal wounds with the `CHIMInjury.ini` settings (not yet checked in game), but CHIM's memory, prompts, spoken reactions and the Injuries page need a CHIM update of the DLL. What it must call is in [`chim4/CHIM/Plugins/chim-injury-framework/README.md`](chim4/CHIM/Plugins/chim-injury-framework/README.md#game-plugin-contract).
+
 ## Plugin page
 
 CHIM web UI → **Server Plugins** → *CHIM Injury Framework* → **Plugin Page**. Changes reach the game within about 15 seconds.
