@@ -39,12 +39,19 @@ The full contract is in [`CHIM/Plugins/chim-injury-framework/README.md`](CHIM/Pl
 
 ## Install
 
-1. Install `CHIM-Injury-Framework-CHIM-<version>.zip` (it holds `SKSE/Plugins/CHIMInjury.dll`, `CHIMInjury.ini`, the
-   textures and `CHIM/Plugins/chim-injury-framework/`) as **one** MO2 or Vortex mod. Do not install the CHIM (Legacy)
-   `CHIM-Injury-Framework.zip` in the same profile: both ship `CHIMInjury.dll`.
-2. Start the game. CHIM uploads and enables the `chim-injury-framework` plugin on connect.
-3. Settings: CHIM menu > **Plugins** in game, or **Server Plugins** > CHIM Injury Framework > **Settings** in the CHIM
+No release holds the CHIM build yet: the zips on the Releases page are CHIM (Legacy) only, and their `CHIMInjury.dll`
+never reports to CHIM. Until a release ships the CHIM build, install it from this folder:
+
+1. Build the DLL and the mod zip as in [Build](#build). That makes `dist/CHIM-Injury-Framework-CHIM-<version>.zip`
+   (`SKSE/Plugins/CHIMInjury.dll`, `CHIMInjury.ini`, the textures and `CHIM/Plugins/chim-injury-framework/`).
+2. Install that zip as **one** MO2 or Vortex mod. Do not install the CHIM (Legacy) `CHIM-Injury-Framework.zip` in the
+   same profile: both ship `CHIMInjury.dll`.
+3. Start the game. CHIM uploads and enables the `chim-injury-framework` plugin on connect.
+4. Settings: CHIM menu > **Plugins** in game, or **Server Plugins** > CHIM Injury Framework > **Settings** in the CHIM
    web UI. Status, wounds, commands and the diagnostic file: **Server Plugins** > CHIM Injury Framework > **Open**.
+
+CHIM's **Server Plugins** page reads this repository's releases (`homepage` in `plugin.json`). Until a release ships
+the CHIM build, it may offer the latest CHIM (Legacy) release as an update; do not install that one over the CHIM build.
 
 Without CHIM, or while the plugin is not enabled in CHIM, the DLL still tracks, draws and heals wounds with the
 `CHIMInjury.ini` settings; nothing reaches CHIM then.
@@ -60,11 +67,12 @@ cd chim4/SkyrimPlugin
 cmake --preset release
 cmake --build --preset release
 cd ../..
-python scripts/build_packages.py --dll <CHIM (Legacy) CHIMInjury.dll> --chim-dll chim4/SkyrimPlugin/build/release/CHIMInjury.dll
+python scripts/build_packages.py --chim-dll chim4/SkyrimPlugin/build/release/CHIMInjury.dll
 ```
 
-`--chim-dll` adds `dist/CHIM-Injury-Framework-CHIM-<version>.zip`; without it the script builds exactly what it built
-before. `CHIM_API.h` belongs to CHIM (GPL-3.0), so it is not kept here. The configure step downloads a pinned copy
+`--chim-dll` adds `dist/CHIM-Injury-Framework-CHIM-<version>.zip` (add `--dll <CHIM (Legacy) CHIMInjury.dll>` to build
+the CHIM (Legacy) zip in the same run); without it the script builds exactly what it built before. `CHIM_API.h`
+belongs to CHIM (GPL-3.0), so it is not kept here. The configure step downloads a pinned copy
 (commit and SHA-256 in `SkyrimPlugin/CMakeLists.txt`). To use the one the CHIM mod ships in `Source/CHIM`, pass
 `-DCHIM_API_DIR=<that folder>`.
 

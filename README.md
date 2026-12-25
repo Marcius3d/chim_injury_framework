@@ -92,9 +92,14 @@ The steps above are for **CHIM (Legacy)** (HerikaServer). They do not change.
 
 **CHIM** (CHIM 4.0.0 Beta and newer, [plugin docs](https://github.com/Dwemer-Dynamics/CHIM/tree/dev/client/docs/plugins)) uses the optional CHIM version in [`chim4/`](chim4/README.md): its own build of `CHIMInjury.dll` that talks to CHIM through `CHIM_API`, and the server half `CHIM/Plugins/chim-injury-framework/`.
 
-1. Install `CHIM-Injury-Framework-CHIM-<version>.zip` (CHIM build of the DLL, INI, textures and `CHIM/Plugins/chim-injury-framework/`) as **one** MO2 or Vortex mod. Do not install the CHIM (Legacy) zip in the same profile: both ship `CHIMInjury.dll`.
-2. Start the game. CHIM uploads and enables the plugin when it connects.
-3. Settings: CHIM menu → **Plugins**, or **Server Plugins** in the CHIM web UI. **Open** shows the Injuries page.
+No release holds the CHIM build yet. The Download button and the zips on the Releases page are CHIM (Legacy) only: their `CHIMInjury.dll` never reports to CHIM. Until a release ships the CHIM build, install it from the [`chim4/`](chim4/README.md) folder:
+
+1. Build the CHIM `CHIMInjury.dll` and its mod zip as described in [`chim4/README.md`](chim4/README.md#build). This makes `dist/CHIM-Injury-Framework-CHIM-<version>.zip` (CHIM build of the DLL, INI, textures and `CHIM/Plugins/chim-injury-framework/`).
+2. Install that zip as **one** MO2 or Vortex mod. Do not install the CHIM (Legacy) zip in the same profile: both ship `CHIMInjury.dll`.
+3. Start the game. CHIM uploads and enables the plugin when it connects.
+4. Settings: CHIM menu → **Plugins**, or **Server Plugins** in the CHIM web UI. **Open** shows the Injuries page.
+
+CHIM's **Server Plugins** page reads this repository's releases. Until a release ships the CHIM build, it may offer the latest CHIM (Legacy) release as an update; do not install that one over the CHIM build.
 
 Build and packaging: [`chim4/README.md`](chim4/README.md).
 
