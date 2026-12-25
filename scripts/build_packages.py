@@ -7,8 +7,11 @@ Outputs (in dist/):
   chim-plugin.tar.gz          server files at the archive root, for CHIM Plugin Manager (GitHub topic chim-plugin)
   CHIM-Injury-Framework-<version>.zip  MO2/Vortex mod archive (DLL + INI + textures if present + embedded .dwpkg)
 
+Optional, only with --chim-dll (the CHIM build from chim4/SkyrimPlugin):
+  CHIM-Injury-Framework-CHIM-<version>.zip  mod archive for CHIM (DLL + chim4 INI + textures + CHIM/Plugins/chim-injury-framework/)
+
 Usage:
-  python scripts/build_packages.py [--dll path/to/CHIMInjury.dll] [--check-only]
+  python scripts/build_packages.py [--dll path/to/CHIMInjury.dll] [--chim-dll path/to/chim4/CHIMInjury.dll] [--check-only]
 
 Without --dll only the server files are built (useful for testing the server side).
 """
@@ -117,9 +120,37 @@ def build_server_tar(prefix: str = f"{PLUGIN_NAME}/") -> bytes:
     return buffer.getvalue()
 
 
+CHIM4 = ROOT / "chim4"
+CHIM4_PLUGIN = CHIM4 / "CHIM" / "Plugins" / "chim-injury-framework"
+
+
+def read_chim4_versions() -> dict[str, str]:
+    """Version numbers of the CHIM build (chim4/), which must match the CHIM (Legacy) release number."""
+    cmake = (CHIM4 / "SkyrimPlugin" / "CMakeLists.txt").read_text(encoding="utf-8")
+    main = (CHIM4 / "SkyrimPlugin" / "src" / "main.cpp").read_text(encoding="utf-8")
+    return {
+        "chim4/CHIM/Plugins/chim-injury-framework/plugin.json": json.loads((CHIM4_PLUGIN / "plugin.json").read_text(encoding="utf-8"))["version"],
+        "chim4/SkyrimPlugin/CMakeLists.txt": re.search(r"project\(\s*\w+\s+VERSION\s+([0-9.]+)", cmake).group(1),
+        "chim4/SkyrimPlugin/vcpkg.json": json.loads((CHIM4 / "SkyrimPlugin" / "vcpkg.json").read_text(encoding="utf-8"))["version-string"],
+        "chim4/SkyrimPlugin/src/main.cpp": re.search(r'kPluginVersion = "([^"]+)"', main).group(1),
+    }
+
+
+def chim4_plugin_files() -> list[tuple[str, bytes]]:
+    """The CHIM server half as CHIM/Plugins/chim-injury-framework/... (CHIM uploads it from the game folder)."""
+    files = []
+    for path in sorted(CHIM4_PLUGIN.rglob("*")):
+        rel = path.relative_to(CHIM4_PLUGIN)
+        # CHIM skips paths with a segment that starts with "." and a root checksums.sha256.
+        if path.is_file() and path.name != "Thumbs.db" and not any(p.startswith(".") for p in rel.parts) and rel.as_posix() != "checksums.sha256":
+            files.append((f"CHIM/Plugins/chim-injury-framework/{rel.as_posix()}", path.read_bytes()))
+    return files
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--dll", type=Path, help="Built CHIMInjury.dll")
+    parser.add_argument("--chim-dll", type=Path, help="CHIMInjury.dll built from chim4/SkyrimPlugin (adds the CHIM zip)")
     parser.add_argument("--check-only", action="store_true")
     args = parser.parse_args()
 
@@ -158,6 +189,24 @@ def main() -> int:
         print(f"  {len(textures)} texture(s)" if textures else "  no Textures/ folder: wounds will not be drawn without a texture pack")
         archive = zip_bytes(mod)
         for name in (f"CHIM-Injury-Framework-{version}.zip", "CHIM-Injury-Framework.zip"):  # versioned + stable "latest" name
+            (DIST / name).write_bytes(archive)
+            print(f"  dist/{name}")
+
+    if args.chim_dll:
+        if not args.chim_dll.is_file():
+            sys.exit(f"error: {args.chim_dll} not found")
+        chim4_versions = read_chim4_versions()
+        if set(chim4_versions.values()) != {version}:
+            for where, value in chim4_versions.items():
+                print(f"  {where}: {value}")
+            sys.exit(f"error: chim4 version numbers differ from {version}")
+        ini = CHIM4 / "SkyrimPlugin" / "package" / "SKSE" / "Plugins" / "CHIMInjury.ini"
+        mod = [
+            ("SKSE/Plugins/CHIMInjury.dll", args.chim_dll.read_bytes()),
+            ("SKSE/Plugins/CHIMInjury.ini", ini.read_bytes()),
+        ] + texture_files() + chim4_plugin_files()
+        archive = zip_bytes(mod)
+        for name in (f"CHIM-Injury-Framework-CHIM-{version}.zip", "CHIM-Injury-Framework-CHIM.zip"):
             (DIST / name).write_bytes(archive)
             print(f"  dist/{name}")
     return 0

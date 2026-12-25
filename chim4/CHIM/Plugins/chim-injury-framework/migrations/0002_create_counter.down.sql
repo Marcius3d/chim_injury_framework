@@ -1,0 +1,2 @@
+DROP TABLE IF EXISTS seen_event;
+DROP TABLE IF EXISTS counter;
