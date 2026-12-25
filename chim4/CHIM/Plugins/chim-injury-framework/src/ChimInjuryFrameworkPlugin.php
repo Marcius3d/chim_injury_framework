@@ -87,7 +87,8 @@ final class ChimInjuryFrameworkPlugin implements PluginInterface
         $details = trim((string)($turn->details['details'] ?? ''));
         $combat = $turn->inCombat || !empty($turn->details['combat']);
         Injuries::increment($context, 'react_requests');
-        $words = Injuries::wordLimit($context, $kind, $combat);
+        // Only a known kind has react_<kind>_words; claimReaction skips any other kind as unknown_kind.
+        $words = in_array($kind, Injuries::REACT_KINDS, true) ? Injuries::wordLimit($context, $kind, $combat) : 0;
         // The answer is built inside the claim: when speak() refuses it, no cooldown is used and nothing is counted.
         [$reason, $answer] = Injuries::claimReaction($context, $kind, fn (): TurnRequestedPayload => $turn->speak(
             mb_substr(Injuries::buildReaction($context, $kind, $turn->speakerName, $details), 0, 4000),

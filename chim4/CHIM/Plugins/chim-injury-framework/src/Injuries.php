@@ -313,9 +313,15 @@ final class Injuries
         }
         $actor = preg_match('/^[0-9A-Fa-f]{1,8}$/', $actor) ? strtoupper($actor) : '';
         $key = preg_match('/^[a-z_]{1,20}:[a-z]{1,12}$/', $key) ? $key : '';
-        $id = (int)$context->globalStore()->get('command_seq', 0) + 1;
-        $context->globalStore()->set('command_seq', $id);
         try {
+            // One atomic statement, so two page POSTs at the same moment never share an id (the DLL runs each id once).
+            // The first id is the current time, so ids stay new after a reinstall while the game keeps running.
+            $db = $context->database();
+            $id = (int)($db->fetchOne(
+                'INSERT INTO ' . $db->table('counter') . ' AS c (name, value) VALUES (?, ?)'
+                . ' ON CONFLICT (name) DO UPDATE SET value = c.value + 1 RETURNING value',
+                ['command_seq', time()]
+            )['value'] ?? 0);
             $sent = $context->game()->sendModEvent('command', ['id' => $id, 'action' => $action, 'actor' => $actor, 'key' => $key], (float)$id);
         } catch (Throwable $e) {
             $sent = false;

@@ -8,7 +8,7 @@ The CHIM (Legacy) version in the repository root is unchanged.
 
 | CHIM (Legacy) | CHIM (this folder) |
 |---|---|
-| `plugins.chim_injury_settings` (settings, last report, command queue) | Settings in `plugin.json` (Server Plugins and the in-game Plugins window). Last report in the plugin's global store; counters and reaction times in the table `counter` (`migrations/0002_create_counter.sql`), changed atomically. |
+| `plugins.chim_injury_settings` (settings, last report, command queue) | Settings in `plugin.json` (Server Plugins and the in-game Plugins window). Last report in the plugin's global store; counters, reaction times and page command ids in the table `counter` (`migrations/0002_create_counter.sql`), changed atomically. |
 | `plugins.chim_injury_log` | Table `log` in the schema `plugin_chim_injury_framework` (`migrations/0001_create_log.sql`) |
 | `index.php` plugin page | **Injuries** page (`web/index.php`): status, wounds, commands, diagnostic file, log |
 | `context_pre.php` + `chimRegisterPromptInjection` (`character_bottom`, `prompt_bottom`) | Prompt sections `injuries_self` (after `character`) and `injuries_nearby` (after `nearby_actors`) |

@@ -19,6 +19,8 @@ use ChimInjuryFramework\Injuries;
 $h = static fn ($value): string => htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8');
 $request = $web->request;
 $query = $request->getQueryParams();
+// Server Plugins > Open frames this page with chim_embed=1 (no CHIM menus); redirects and links keep it.
+$embed = ($query['chim_embed'] ?? null) === '1' ? '&chim_embed=1' : '';
 
 if (isset($query['download'])) {
     header('Content-Type: text/plain; charset=utf-8');
@@ -62,7 +64,7 @@ if ($web->method() === 'POST') {
     } else {
         $note = 'failed';
     }
-    header('Location: ' . $web->baseUrl . 'index.php?note=' . $note . (isset($query['source']) ? '&source=' . rawurlencode((string)$query['source']) : ''));
+    header('Location: ' . $web->baseUrl . 'index.php?note=' . $note . (isset($query['source']) ? '&source=' . rawurlencode((string)$query['source']) : '') . $embed);
     http_response_code(303);
     return;
 }
@@ -180,9 +182,9 @@ $button = static fn (string $action, string $label, string $actor = '', string $
       <a class="button" href="?download=1">Create Diagnostic File</a>
       <?= $button('clear_log', 'Clear Log', '', '', 'secondary') ?>
       <span class="muted">Show:</span>
-      <a class="button secondary" href="?">All</a>
-      <a class="button secondary" href="?source=game">Game</a>
-      <a class="button secondary" href="?source=server">Server</a>
+      <a class="button secondary" href="?<?= $h(substr($embed, 1)) ?>">All</a>
+      <a class="button secondary" href="?source=game<?= $h($embed) ?>">Game</a>
+      <a class="button secondary" href="?source=server<?= $h($embed) ?>">Server</a>
     </div>
     <p class="muted">The complete game log is on the gaming PC: <code>Documents\My Games\Skyrim Special Edition\SKSE\chim-injury.log</code>.</p>
     <div class="chim-injury__log"><?php if (!$logRows): ?><span class="muted">No log entries yet.</span><?php endif; ?><?php foreach ($logRows as $row): ?><div class="<?= $h($row['level']) ?>"><span class="chim-injury__tag"><?= $h($row['source']) ?></span> <?= $h($row['source'] === 'game' ? $row['message'] : ($row['created_at'] . ' ' . $row['message'])) ?></div><?php endforeach; ?></div>
